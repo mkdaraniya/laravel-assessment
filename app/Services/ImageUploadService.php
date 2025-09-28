@@ -14,7 +14,6 @@ class ImageUploadService
 
     public function initializeUpload(string $filename, string $mimeType, int $size, string $checksum, int $totalChunks): Upload
     {
-        Log::info('initializeUpload');
         $existing = Upload::where('checksum', $checksum)
             ->where('status', 'completed')
             ->first();
@@ -39,7 +38,6 @@ class ImageUploadService
 
     public function uploadChunk(string $sessionId, int $chunkNumber, string $chunkData): bool
     {
-        Log::info('uploadChunk');
         $upload = Upload::where('upload_session_id', $sessionId)->first();
 
         if (!$upload) {
@@ -65,7 +63,6 @@ class ImageUploadService
 
     public function completeUpload(string $sessionId): Upload
     {
-        Log::info('completeUpload');
         $upload = Upload::where('upload_session_id', $sessionId)->lockForUpdate()->first();
 
         if (!$upload) {
