@@ -22,7 +22,9 @@
             <div class="collapse navbar-collapse" id="navbarNav">
                 <ul class="navbar-nav ms-auto">
                     <li class="nav-item"><a class="nav-link active" href="{{ route('welcome') }}">Home</a></li>
-                    <li class="nav-item"><a class="nav-link" href="{{ route('discounts.index') }}">Discount</a></li>
+                    <li class="nav-item"><a class="nav-link" href="{{ route('discounts.index') }}">User Discount</a></li>
+                    <li class="nav-item"><a class="nav-link" href="{{ route('upload.show') }}">Upload Images</a></li>
+                    <li class="nav-item"><a class="nav-link" href="{{ route('import.show') }}">Import CSV</a></li>
                 </ul>
             </div>
         </div>

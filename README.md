@@ -1,66 +1,175 @@
-<p align="center"><a href="https://laravel.com" target="_blank"><img src="https://raw.githubusercontent.com/laravel/art/master/logo-lockup/5%20SVG/2%20CMYK/1%20Full%20Color/laravel-logolockup-cmyk-red.svg" width="400" alt="Laravel Logo"></a></p>
+# Laravel Bulk Import Project
 
-<p align="center">
-<a href="https://github.com/laravel/framework/actions"><img src="https://github.com/laravel/framework/workflows/tests/badge.svg" alt="Build Status"></a>
-<a href="https://packagist.org/packages/laravel/framework"><img src="https://img.shields.io/packagist/dt/laravel/framework" alt="Total Downloads"></a>
-<a href="https://packagist.org/packages/laravel/framework"><img src="https://img.shields.io/packagist/v/laravel/framework" alt="Latest Stable Version"></a>
-<a href="https://packagist.org/packages/laravel/framework"><img src="https://img.shields.io/packagist/l/laravel/framework" alt="License"></a>
-</p>
+This guide explains how to install and configure the Laravel project for bulk user imports and image uploads, including queue setup, PHP configuration, mock CSV generation, testing, and seeding.
 
-## About Laravel
+## Prerequisites
 
-Laravel is a web application framework with expressive, elegant syntax. We believe development must be an enjoyable and creative experience to be truly fulfilling. Laravel takes the pain out of development by easing common tasks used in many web projects, such as:
+- **PHP** >= 8.1
+- **Composer**
+- **MySQL**
+- **Laravel CLI**
+- **Redis** (optional, for queue processing)
 
-- [Simple, fast routing engine](https://laravel.com/docs/routing).
-- [Powerful dependency injection container](https://laravel.com/docs/container).
-- Multiple back-ends for [session](https://laravel.com/docs/session) and [cache](https://laravel.com/docs/cache) storage.
-- Expressive, intuitive [database ORM](https://laravel.com/docs/eloquent).
-- Database agnostic [schema migrations](https://laravel.com/docs/migrations).
-- [Robust background job processing](https://laravel.com/docs/queues).
-- [Real-time event broadcasting](https://laravel.com/docs/broadcasting).
+## Installation
 
-Laravel is accessible, powerful, and provides tools required for large, robust applications.
+1. **Extract Project**
 
-## Learning Laravel
+unzip laravel_assessment.zip
+cd laravel_assessment
 
-Laravel has the most extensive and thorough [documentation](https://laravel.com/docs) and video tutorial library of all modern web application frameworks, making it a breeze to get started with the framework.
 
-You may also try the [Laravel Bootcamp](https://bootcamp.laravel.com), where you will be guided through building a modern Laravel application from scratch.
+2. **Install Dependencies**
 
-If you don't feel like reading, [Laracasts](https://laracasts.com) can help. Laracasts contains thousands of video tutorials on a range of topics including Laravel, modern PHP, unit testing, and JavaScript. Boost your skills by digging into our comprehensive video library.
+composer install
 
-## Laravel Sponsors
 
-We would like to extend our thanks to the following sponsors for funding Laravel development. If you are interested in becoming a sponsor, please visit the [Laravel Partners program](https://partners.laravel.com).
+3. **Set Up Environment**
+- Copy `.env.example` to `.env`:
 
-### Premium Partners
+cp .env.example .env
 
-- **[Vehikl](https://vehikl.com/)**
-- **[Tighten Co.](https://tighten.co)**
-- **[WebReinvent](https://webreinvent.com/)**
-- **[Kirschbaum Development Group](https://kirschbaumdevelopment.com)**
-- **[64 Robots](https://64robots.com)**
-- **[Curotec](https://www.curotec.com/services/technologies/laravel/)**
-- **[Cyber-Duck](https://cyber-duck.co.uk)**
-- **[DevSquad](https://devsquad.com/hire-laravel-developers)**
-- **[Jump24](https://jump24.co.uk)**
-- **[Redberry](https://redberry.international/laravel/)**
-- **[Active Logic](https://activelogic.com)**
-- **[byte5](https://byte5.de)**
-- **[OP.GG](https://op.gg)**
+- Update `.env` with your database credentials:
 
-## Contributing
+DB_CONNECTION=mysql
+DB_HOST=127.0.0.1
+DB_PORT=3306
+DB_DATABASE=your_database
+DB_USERNAME=your_username
+DB_PASSWORD=your_password
 
-Thank you for considering contributing to the Laravel framework! The contribution guide can be found in the [Laravel documentation](https://laravel.com/docs/contributions).
+- Configure queue driver (recommended: `redis` or `database`):
 
-## Code of Conduct
+QUEUE_CONNECTION=database
 
-In order to ensure that the Laravel community is welcoming to all, please review and abide by the [Code of Conduct](https://laravel.com/docs/contributions#code-of-conduct).
+- Generate application key:
 
-## Security Vulnerabilities
+php artisan key:generate
 
-If you discover a security vulnerability within Laravel, please send an e-mail to Taylor Otwell via [taylor@laravel.com](mailto:taylor@laravel.com). All security vulnerabilities will be promptly addressed.
 
-## License
+4. **Run Migrations**
 
-The Laravel framework is open-sourced software licensed under the [MIT license](https://opensource.org/licenses/MIT).
+php artisan migrate
+
+
+5. **Configure Storage**
+- Ensure storage directory is writable:
+
+chmod -R 775 storage
+chown -R www-data:www-data storage
+
+- Link storage for public access:
+
+php artisan storage:link
+
+
+## PHP Configuration (php.ini)
+
+Modify `php.ini` (e.g., `/etc/php/8.1/fpm/php.ini`) for large file uploads and queue processing:
+
+
+memory_limit = 512M
+upload_max_filesize = 50M
+post_max_size = 50M
+max_execution_time = 1800
+max_input_time = 3600
+
+
+For MySQL, increase sort buffer size to prevent `SQLSTATE[HY001]` errors:
+- Edit MySQL configuration (e.g., `/etc/mysql/my.cnf`):
+
+[mysqld]
+sort_buffer_size = 4M
+
+- Restart MySQL:
+
+sudo service mysql restart
+
+
+Restart PHP-FPM:
+
+sudo service php8.1-fpm restart
+
+
+## Running the Queue Worker
+
+Start the queue worker for processing bulk imports and image uploads:
+
+php artisan queue:work --tries=1 --timeout=1800
+
+
+For production, use Supervisor:
+
+sudo apt-get install supervisor
+sudo nano /etc/supervisor/conf.d/laravel-worker.conf
+
+
+Add:
+
+[program:laravel-worker]
+process_name=%(program_name)s_%(process_num)02d
+command=php /path/to/project/artisan queue:work --tries=1 --timeout=1800
+autostart=true
+autorestart=true
+user=www-data
+numprocs=4
+redirect_stderr=true
+stdout_logfile=/path/to/project/storage/logs/worker.log
+
+
+Start Supervisor:
+
+sudo supervisorctl reread
+sudo supervisorctl update
+sudo supervisorctl start laravel-worker:*
+
+
+## Uploading Images and CSV
+
+1. **Upload Images First**
+   - Initialize image upload:
+
+http://127.0.0.1:8000/upload
+
+
+2. **Import CSV**
+- Download sample CSV:
+
+http://127.0.0.1:8000/import
+
+## Generating Mock CSV
+
+Generate a mock CSV for testing:
+
+php artisan generate:mock-csv --rows=10000 --filename=mock_users.csv
+
+- Output is saved to `storage/app/mock_data/mock_users.csv`.
+- The CSV includes intentional errors and duplicates for testing.
+
+## Running Tests
+
+Run all tests (feature and unit):
+
+php artisan test
+
+
+The project includes simplified test cases for core features:
+- **BulkImportFeatureTest.php**: Tests CSV import queuing via `/import/users` endpoint.
+- **ImageUploadFeatureTest.php**: Tests image upload initialization via `/upload/initialize` endpoint.
+- **BulkImportServiceTest.php**: Tests user creation via `BulkImportService`.
+- **ImageUploadServiceTest.php**: Tests upload record creation via `ImageUploadService`.
+
+## Seeding the Database
+
+Seed the database with sample users:
+
+php artisan db:seed
+
+- Creates 100 random users and one test user (`test@example.com`).
+
+## Notes
+
+- Upload images before importing CSV to match `primary_image_filename` with `original_filename` in the `uploads` table.
+- Ensure images are in `completed` status in `uploads` table to avoid `Image file not found` errors.
+- Monitor queue worker logs in `storage/logs/worker.log` for debugging.
+- Adjust `sort_buffer_size` in MySQL if `SQLSTATE[HY001]` errors occur during large queries.
+

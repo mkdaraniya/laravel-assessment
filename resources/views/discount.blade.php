@@ -3,7 +3,6 @@
 
 @section('content')
 
-    <!-- Show Result -->
     @if (session('discount_test_result'))
         @php $resData = session('discount_test_result'); @endphp
         <div class="alert alert-info">
@@ -28,7 +27,6 @@
         </div>
     @endif
 
-    <!-- Discount Form -->
     <form action="{{ route('discounts.test') }}" method="POST" class="card p-4 shadow">
         @csrf
         <div class="row mb-3">
