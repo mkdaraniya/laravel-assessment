@@ -20,6 +20,10 @@ class User extends Authenticatable
         'name',
         'email',
         'password',
+        'phone',
+        'date_of_birth',
+        'address',
+        'primary_image_id',
     ];
 
     /**
@@ -42,6 +46,12 @@ class User extends Authenticatable
         return [
             'email_verified_at' => 'datetime',
             'password' => 'hashed',
+            'date_of_birth' => 'date',
         ];
+    }
+
+    public function primaryImage()
+    {
+        return $this->belongsTo(Upload::class, 'primary_image_id');
     }
 }
